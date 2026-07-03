@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Order — {{ product.title }}{% endblock %}
+
+{% block content %}
+<section class="container my-5">
+  <h2>Order: {{ product.title }}</h2>
+  <form method="post" class="row g-3 mt-3">
+    <div class="col-md-6">
+      <label class="form-label">Your name</label>
+      <input name="buyer_name" class="form-control" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Phone</label>
+      <input name="buyer_phone" class="form-control" required>
+    </div>
+    <div class="col-12">
+      <label class="form-label">Email</label>
+      <input name="buyer_email" type="email" class="form-control">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Quantity</label>
+      <input name="quantity" type="number" min="1" value="1" class="form-control">
+    </div>
+    <div class="col-12">
+      <label class="form-label">Address</label>
+      <textarea name="address" class="form-control" rows="2"></textarea>
+    </div>
+    <div class="col-12">
+      <label class="form-label">Notes</label>
+      <textarea name="notes" class="form-control" rows="2"></textarea>
+    </div>
+    <div class="col-12">
+      <button class="btn btn-amber">Place Order</button>
+      <a href="{{ url_for('product_detail', product_id=product.id) }}" class="btn btn-outline-primary ms-2">Back</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

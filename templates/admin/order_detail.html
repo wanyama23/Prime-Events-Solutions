@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Admin — Order #{{ order['id'] }}{% endblock %}
+{% block content %}
+<div class="container">
+  <h2>Order #{{ order['id'] }}</h2>
+  <p><strong>Name:</strong> {{ order['buyer_name'] }}</p>
+  <p><strong>Total:</strong> Ksh {{ order['grand_total'] }}</p>
+
+  <h5>Items</h5>
+  <ul>
+    {% for it in items %}
+      <li>{{ it['title'] }} x{{ it['quantity'] }} — Ksh {{ it['total_price'] }}</li>
+    {% endfor %}
+  </ul>
+
+  <form method="post" class="row g-2">
+    <div class="col-auto">
+      <select name="payment_status" class="form-select">
+        <option value="pending" {% if order['payment_status']=='pending' %}selected{% endif %}>pending</option>
+        <option value="paid" {% if order['payment_status']=='paid' %}selected{% endif %}>paid</option>
+        <option value="failed" {% if order['payment_status']=='failed' %}selected{% endif %}>failed</option>
+      </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-primary">Update</button></div>
+  </form>
+</div>
+{% endblock %}

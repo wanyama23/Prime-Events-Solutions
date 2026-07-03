@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Quote Result{% endblock %}
+{% block content %}
+<div class="container">
+  <h2>Quote</h2>
+  {% if selections %}
+    <ul>
+      {% for s in selections %}
+        <li>{{ s.title }} x{{ s.quantity }} — Ksh {{ s.total }}</li>
+      {% endfor %}
+    </ul>
+    <p><strong>Total:</strong> Ksh {{ grand_total }}</p>
+    {% if quotation_id %}<p>Reference: #{{ quotation_id }}</p>{% endif %}
+  {% else %}
+    <p class="text-muted">No items selected.</p>
+  {% endif %}
+</div>
+{% endblock %}

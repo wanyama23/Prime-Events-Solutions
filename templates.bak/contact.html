@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Contact — Prime Events{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h2>Contact Us</h2>
+  <form method="post" class="row g-3 mt-2">
+    <div class="col-md-6">
+      <label class="form-label">Name</label>
+      <input name="name" class="form-control" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Email</label>
+      <input name="email" type="email" class="form-control" required>
+    </div>
+    <div class="col-12">
+      <label class="form-label">Message</label>
+      <textarea name="message" class="form-control" rows="4" required></textarea>
+    </div>
+    <div class="col-12">
+      <button class="btn btn-primary">Send</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

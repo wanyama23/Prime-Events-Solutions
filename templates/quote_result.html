@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Quote Result{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h2>Quotation</h2>
+
+  {% if selections %}
+    <table class="table">
+      <thead>
+        <tr><th>Item</th><th class="text-end">Unit Price</th><th class="text-end">Qty</th><th class="text-end">Total</th></tr>
+      </thead>
+      <tbody>
+        {% for s in selections %}
+        <tr>
+          <td>{{ s.title }}</td>
+          <td class="text-end">KSh {{ '%.2f'|format(s.unit_price) }}</td>
+          <td class="text-end">{{ s.quantity }}</td>
+          <td class="text-end">KSh {{ '%.2f'|format(s.total) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3" class="text-end"><strong>Grand Total</strong></td>
+          <td class="text-end"><strong>KSh {{ '%.2f'|format(grand_total) }}</strong></td>
+        </tr>
+      </tfoot>
+    </table>
+
+    {% if quotation_id %}
+      <div class="alert alert-success">Quotation saved. Reference: <strong>#{{ quotation_id }}</strong></div>
+    {% else %}
+      <div class="alert alert-info">Quotation not saved (missing contact info or no items). Provide name and contact to persist.</div>
+    {% endif %}
+  {% else %}
+    <p class="text-muted">No items selected.</p>
+  {% endif %}
+
+  <a href="{{ url_for('quote') }}" class="btn btn-secondary">Create another quote</a>
+</div>
+{% endblock %}

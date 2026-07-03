@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block title %}Shopping Cart — Prime Events{% endblock %}
+
+{% block head_extra %}
+<style>
+  :root {
+    --pe-accent: #ff8c00;
+    --pe-accent-2: #ffb347;
+    --pe-muted: #6c757d;
+  }
+  .btn-amber {
+    background: linear-gradient(180deg,var(--pe-accent-2),var(--pe-accent));
+    color:#111; border:0;
+  }
+  .product-thumb { width:64px; height:48px; object-fit:cover; border-radius:6px; }
+  .cart-empty-note { color: var(--pe-muted); }
+  .list-group-item { align-items: center; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="container my-5">
+  <h2>Your Cart</h2>
+
+  <div id="cart-empty" class="alert alert-info cart-empty-note">Your cart is empty. Browse services to add items.</div>
+
+  <div id="cart-list" class="list-group mb-3" style="display:none;"></div>
+
+  <div id="cart-summary" style="display:none;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div><strong>Subtotal</strong></div>
+      <div id="cart-subtotal" class="h5"></div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('shop') }}" class="btn btn-outline-primary">Continue shopping</a>
+      <a id="checkout-btn" href="{{ url_for('checkout') }}" class="btn btn-amber">Proceed to Checkout</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  const CART_KEY = 'prime_cart_v1';
+
+  // --- Utilities ---
+  function isObject(v){ return v && typeof v === 'object' && !Array.isArray(v); }
+  function toNumber(v, fallback=0){ const n = Number(v); return Number.isFinite(n) ? n : fallback; }
+  function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  function formatKES(n){ const num = toNumber(n,0); return 'KES ' + num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  // --- Normalization: canonical item shape ---
+  // { product_id, title, unit_price (number), quantity (int), total_price (number), unit, image }
+  function normalizeItem(it){
+    if (!it) return null;
+    // Accept many shapes: {id, product_id}, {product_id, quantity}, {product_id, unit_price, ...}
+    const pid = String(it.product_id ?? it.id ?? it.productId ?? '');
+    const title = it.title ?? it.name ?? '';
+    const unit_price = toNumber(it.unit_price ?? it.price ?? it.unitPrice ?? 0, 0);
+    const quantity = Math.max(1, parseInt(it.quantity ?? it.qty ?? 1, 10) || 1);
+    const total_price = Number((unit_price * quantity).toFixed(2));
+    const unit = it.unit ?? '';
+    const image = it.image ?? it.img ?? '{{ url_for("static", filename="images/placeholder.jpg") }}';
+    return { product_id: pid, title: String(title), unit_price, quantity, total_price, unit, image };
+  }
+
+  // --- Load cart: accept map, minimal array, or full array ---
+  function loadCart(){
+    try {
+      const raw = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+      if (!raw) return [];
+      // Map shape: {"1":2, "2":3}
+      if (isObject(raw) && !Array.isArray(raw)){
+        return Object.keys(raw).map(k => normalizeItem({ product_id: k, quantity: raw[k] }));
+      }
+      // Array: could be minimal [{product_id:1, quantity:2}] or full items
+      if (Array.isArray(raw)){
+        return raw.map(i => normalizeItem(i)).filter(Boolean);
+      }
+      return [];
+    } catch (e){
+      console.warn('loadCart parse error', e);
+      return [];
+    }
+  }
+
+  // --- Save cart: always write canonical array with numeric values ---
+  function saveCart(cart){
+    const normalized = (cart || []).map(i => {
+      const it = normalizeItem(i);
+      // ensure numeric types are stored (not strings)
+      return {
+        product_id: String(it.product_id),
+        title: it.title,
+        unit_price: Number(it.unit_price),
+        quantity: Number(it.quantity),
+        total_price: Number(it.total_price),
+        unit: it.unit,
+        image: it.image
+      };
+    });
+    localStorage.setItem(CART_KEY, JSON.stringify(normalized));
+    // optional: update server via fetch('/api/cart/save') if you want persistence
+  }
+
+  // --- Add or merge item into cart ---
+  function addToCart(item){
+    const it = normalizeItem(item);
+    if (!it || !it.product_id) return false;
+    const cart = loadCart();
+    let found = false;
+    for (let i = 0; i < cart.length; i++){
+      if (String(cart[i].product_id) === String(it.product_id)){
+        cart[i].quantity = Number(cart[i].quantity || 0) + Number(it.quantity || 0);
+        cart[i].total_price = Number((cart[i].unit_price * cart[i].quantity).toFixed(2));
+        found = true;
+        break;
+      }
+    }
+    if (!found) cart.push(it);
+    saveCart(cart);
+    renderCart();
+    return true;
+  }
+
+  // --- Remove / update helpers ---
+  function updateQuantity(product_id, newQty){
+    const cart = loadCart();
+    const updated = cart.map(i => {
+      if (String(i.product_id) === String(product_id)){
+        const qty = Math.max(1, parseInt(newQty || 1, 10) || 1);
+        return { ...i, quantity: qty, total_price: Number((i.unit_price * qty).toFixed(2)) };
+      }
+      return i;
+    });
+    saveCart(updated);
+    renderCart();
+  }
+
+  function removeFromCart(product_id){
+    const cart = loadCart().filter(i => String(i.product_id) !== String(product_id));
+    saveCart(cart);
+    renderCart();
+  }
+
+  // --- Render cart UI ---
+  function renderCart(){
+    const raw = loadCart();
+    const list = document.getElementById('cart-list');
+    const empty = document.getElementById('cart-empty');
+    const summary = document.getElementById('cart-summary');
+    const checkoutBtn = document.getElementById('checkout-btn');
+
+    if (!raw || raw.length === 0){
+      list.style.display = 'none';
+      summary.style.display = 'none';
+      empty.style.display = 'block';
+      if (checkoutBtn) checkoutBtn.classList.add('disabled');
+      return;
+    }
+
+    empty.style.display = 'none';
+    list.style.display = 'block';
+    summary.style.display = 'block';
+    list.innerHTML = '';
+
+    let subtotal = 0;
+    raw.forEach(it => {
+      subtotal += Number(it.total_price || 0);
+      const el = document.createElement('div');
+      el.className = 'list-group-item d-flex justify-content-between align-items-center';
+      el.innerHTML = `
+        <div class="d-flex align-items-center">
+          <img src="${escapeHtml(it.image)}" class="product-thumb me-3" alt="${escapeHtml(it.title)}">
+          <div>
+            <div class="fw-bold">${escapeHtml(it.title)}</div>
+            <div class="small text-muted">${escapeHtml(it.unit || '')}</div>
+          </div>
+        </div>
+        <div class="text-end">
+          <div class="small text-muted">Unit: ${formatKES(it.unit_price)}</div>
+          <div class="fw-bold">${formatKES(it.total_price)}</div>
+          <div class="mt-2">
+            <button class="btn btn-sm btn-outline-primary me-1" data-action="dec" data-id="${escapeHtml(it.product_id)}">-</button>
+            <span class="mx-2">${it.quantity}</span>
+            <button class="btn btn-sm btn-outline-primary ms-1" data-action="inc" data-id="${escapeHtml(it.product_id)}">+</button>
+            <button class="btn btn-sm btn-link text-danger ms-2" data-action="remove" data-id="${escapeHtml(it.product_id)}">Remove</button>
+          </div>
+        </div>
+      `;
+      list.appendChild(el);
+    });
+
+    document.getElementById('cart-subtotal').textContent = formatKES(Number(subtotal.toFixed(2)));
+    if (checkoutBtn) checkoutBtn.classList.remove('disabled');
+
+    // Bind controls
+    list.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', function(){
+        const id = String(this.getAttribute('data-id'));
+        const action = this.getAttribute('data-action');
+        if (action === 'inc'){
+          // increment
+          const cart = loadCart();
+          for (let i=0;i<cart.length;i++){
+            if (String(cart[i].product_id) === id){
+              cart[i].quantity = Number(cart[i].quantity || 0) + 1;
+              cart[i].total_price = Number((cart[i].unit_price * cart[i].quantity).toFixed(2));
+              break;
+            }
+          }
+          saveCart(cart);
+          renderCart();
+        } else if (action === 'dec'){
+          const cart = loadCart();
+          for (let i=0;i<cart.length;i++){
+            if (String(cart[i].product_id) === id){
+              const newQty = Math.max(1, Number(cart[i].quantity || 1) - 1);
+              cart[i].quantity = newQty;
+              cart[i].total_price = Number((cart[i].unit_price * newQty).toFixed(2));
+              break;
+            }
+          }
+          saveCart(cart);
+          renderCart();
+        } else if (action === 'remove'){
+          removeFromCart(id);
+        }
+      });
+    });
+  }
+
+  // --- Initialization and public API ---
+  document.addEventListener('DOMContentLoaded', renderCart);
+
+  // Expose helpers for other pages and debugging
+  window.__primeCart = {
+    loadCart,
+    saveCart,
+    renderCart,
+    addToCart,
+    updateQuantity,
+    removeFromCart,
+    normalizeItem
+  };
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block title %}Checkout — Prime Events{% endblock %}
+
+{% block content %}
+<section class="container my-5">
+  <h2>Checkout / Event Booking</h2>
+
+  <div id="checkout-alert" class="alert d-none"></div>
+
+  <form id="checkout-form" class="row g-3 mt-3" onsubmit="return false;">
+    <div class="col-md-6">
+      <label class="form-label">Full name</label>
+      <input name="customer_name" id="customer_name" class="form-control" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Email</label>
+      <input name="contact_email" id="contact_email" type="email" class="form-control">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Phone</label>
+      <input name="contact_phone" id="contact_phone" class="form-control" required>
+    </div>
+
+    <div class="col-md-4">
+      <label class="form-label">Event date</label>
+      <input name="event_date" id="event_date" type="date" class="form-control">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Guest count</label>
+      <input name="guest_count" id="guest_count" type="number" min="1" class="form-control">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Event type</label>
+      <input name="event_type" id="event_type" class="form-control" placeholder="Wedding, Corporate, Birthday...">
+    </div>
+
+    <div class="col-12">
+      <label class="form-label">Location / Venue</label>
+      <input name="location" id="location" class="form-control">
+    </div>
+
+    <div class="col-12">
+      <label class="form-label">Notes</label>
+      <textarea name="notes" id="notes" class="form-control" rows="3"></textarea>
+    </div>
+
+    <div class="col-12">
+      <h5>Order summary</h5>
+      <div id="checkout-items" class="list-group mb-3"></div>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div><strong>Grand total</strong></div>
+        <div id="checkout-total" class="h5"></div>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <button id="submit-order" type="button" class="btn btn-amber">Place Booking</button>
+      <a href="{{ url_for('cart') }}" class="btn btn-outline-primary ms-2">Edit Cart</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  const CART_KEY = 'prime_cart_v1';
+  const alertEl = id => document.getElementById(id);
+
+  function loadCart(){
+    try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); }
+    catch(e){ return []; }
+  }
+
+  function saveCart(c){
+    try { localStorage.setItem(CART_KEY, JSON.stringify(c)); } catch(e){}
+  }
+
+  function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+  function formatKES(n){
+    return 'KES ' + Number(n).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  }
+
+  // Validate and prepare items for server submission
+  function prepareItemsForSubmit(rawItems){
+    if (!Array.isArray(rawItems)) return [];
+    const out = [];
+    for (const it of rawItems){
+      if (!it || typeof it !== 'object') continue;
+      let pid = it.product_id ?? it.id ?? '';
+      if (pid === null) pid = '';
+      pid = String(pid).trim();
+      if (pid.toLowerCase() === 'null' || pid === '') continue;
+      // require digits only for product id
+      if (!/^\d+$/.test(pid)) continue;
+
+      const quantity = Math.max(0, parseInt(it.quantity ?? it.qty ?? 0, 10) || 0);
+      if (quantity <= 0) continue;
+
+      const unit_price = Number(it.unit_price ?? it.price ?? 0) || 0;
+      const total_price = Number(it.total_price ?? (unit_price * quantity)) || +(unit_price * quantity).toFixed(2);
+
+      out.push({
+        product_id: pid,
+        title: String(it.title ?? it.name ?? ''),
+        unit_price: Number(unit_price),
+        quantity: Number(quantity),
+        total_price: Number(total_price),
+        unit: String(it.unit ?? ''),
+        image: it.image ?? ''
+      });
+    }
+    return out;
+  }
+
+  // Normalize items for display
+  function normalizeItems(items){
+    return (items || []).map(it => {
+      const unit_price = Number(it.unit_price || it.price || 0) || 0;
+      const quantity = Math.max(0, parseInt(it.quantity || 0, 10) || 0);
+      const total_price = Number(it.total_price) || +(unit_price * quantity).toFixed(2);
+      return {
+        product_id: String(it.product_id),
+        title: String(it.title || ''),
+        unit_price,
+        quantity,
+        total_price,
+        unit: it.unit || '',
+        image: it.image || ''
+      };
+    });
+  }
+
+  function renderItems(){
+    const raw = loadCart();
+    const items = normalizeItems(raw);
+    const list = document.getElementById('checkout-items');
+    const totalEl = document.getElementById('checkout-total');
+
+    if (!items.length){
+      list.innerHTML = '<div class="alert alert-warning">Your cart is empty.</div>';
+      totalEl.textContent = formatKES(0);
+      return;
+    }
+
+    list.innerHTML = '';
+    let grand = 0;
+    items.forEach(it => {
+      grand += Number(it.total_price) || 0;
+      const row = document.createElement('div');
+      row.className = 'list-group-item d-flex justify-content-between align-items-center';
+      row.innerHTML = `<div><strong>${escapeHtml(it.title)}</strong><div class="small text-muted">x ${it.quantity}</div></div><div class="fw-bold">${formatKES(it.total_price)}</div>`;
+      list.appendChild(row);
+    });
+
+    totalEl.textContent = formatKES(grand);
+  }
+
+  function showAlert(message, type='danger'){
+    const a = alertEl('checkout-alert');
+    if (!a) return;
+    a.className = `alert alert-${type}`;
+    a.textContent = message;
+    a.classList.remove('d-none');
+    // auto-hide success after a short delay
+    if (type === 'success'){
+      setTimeout(()=> a.classList.add('d-none'), 3000);
+    }
+  }
+
+  async function submitOrder(){
+    const raw = loadCart();
+    const items = prepareItemsForSubmit(raw);
+
+    if (!items.length){
+      showAlert('Your cart is empty or contains invalid items. Please review your cart.', 'danger');
+      return;
+    }
+
+    const payload = {
+      customer_name: document.getElementById('customer_name').value.trim(),
+      contact_email: document.getElementById('contact_email').value.trim(),
+      contact_phone: document.getElementById('contact_phone').value.trim(),
+      event_date: document.getElementById('event_date').value || null,
+      event_type: document.getElementById('event_type').value.trim(),
+      guest_count: parseInt(document.getElementById('guest_count').value, 10) || 0,
+      location: document.getElementById('location').value.trim(),
+      notes: document.getElementById('notes').value.trim(),
+      items: items
+    };
+
+    if (!payload.customer_name || !payload.contact_phone){
+      showAlert('Please provide your name and phone number.', 'danger');
+      return;
+    }
+
+    // CSRF token meta tag injected by Flask-WTF context processor
+    const tokenMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = tokenMeta ? tokenMeta.content : '';
+
+    try {
+      const res = await fetch('{{ url_for("checkout") }}', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify(payload)
+      });
+
+      // handle non-JSON responses gracefully
+      const contentType = res.headers.get('content-type') || '';
+      let data = null;
+      if (contentType.includes('application/json')){
+        data = await res.json();
+      } else {
+        const text = await res.text();
+        console.error('Non-JSON response from server:', text);
+        showAlert('Server error. Please try again later.', 'danger');
+        return;
+      }
+
+      if (!res.ok){
+        // server returned an error code with JSON body
+        const err = data && (data.error || data.message) ? (data.error || data.message) : `Server returned ${res.status}`;
+        showAlert(err, 'danger');
+        console.error('Checkout failed:', data);
+        return;
+      }
+
+      if (!data || !data.success){
+        const err = data && (data.error || data.message) ? (data.error || data.message) : 'Failed to place order. Please try again.';
+        showAlert(err, 'danger');
+        console.error('Checkout failed:', data);
+        return;
+      }
+
+      // success: clear cart and redirect to confirmation
+      localStorage.removeItem(CART_KEY);
+      showAlert('Booking placed. Redirecting...', 'success');
+
+      // prefer server-provided redirect if present
+      const orderId = data.order_id || data.id || null;
+      const redirectUrl = data.redirect || (orderId ? `/order/confirmation/${orderId}` : null);
+      setTimeout(() => {
+        if (redirectUrl) window.location.href = redirectUrl;
+        else window.location.href = '{{ url_for("index") }}';
+      }, 700);
+
+    } catch (err) {
+      console.error('Network or parsing error:', err);
+      showAlert('Network error. Please try again.', 'danger');
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function(){
+    renderItems();
+    const btn = document.getElementById('submit-order');
+    if (btn) btn.addEventListener('click', submitOrder);
+    window.__primeCheckout = { loadCart, prepareItemsForSubmit, normalizeItems, renderItems };
+  });
+})();
+</script>
+
+
+{% endblock %}

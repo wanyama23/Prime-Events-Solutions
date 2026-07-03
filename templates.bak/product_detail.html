@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ product.title }} — Prime Events{% endblock %}
+
+{% block content %}
+<section class="container my-5">
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <img src="{{ url_for('static', filename='images/' ~ (product.image or 'placeholder.jpg')) }}" class="img-fluid rounded" alt="{{ product.title }}">
+    </div>
+    <div class="col-lg-6">
+      <h1>{{ product.title }}</h1>
+      <p class="text-muted">{{ product.excerpt }}</p>
+      <p>{{ product.description }}</p>
+      <p class="h4 text-primary">{{ product.price }} <small class="text-muted">{{ product.unit }}</small></p>
+
+      <div class="mt-4">
+        <button class="btn btn-amber add-to-cart me-2" data-id="{{ product.id }}" data-title="{{ product.title }}" data-price="{{ product.price }}" data-unit="{{ product.unit }}">Add to Cart</button>
+        <a href="{{ url_for('order', product_id=product.id) }}" class="btn btn-outline-primary">Order Now</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,184 @@
+{# templates/order.html #}
+{% extends "layout.html" %}
+{% block title %}Order — {{ product.title }}{% endblock %}
+
+{% block head_extra %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+<style>
+  :root { --pe-accent:#ff8c00; --pe-accent-2:#ffb347; --pe-muted:#6c757d; }
+  .card-order { border-radius:.6rem; box-shadow:0 10px 30px rgba(2,6,23,0.06); }
+  .btn-amber { background: linear-gradient(180deg,var(--pe-accent-2),var(--pe-accent)); color:#111; border:0; }
+  .hint { color:var(--pe-muted); font-size:.95rem; }
+  .product-media { border-radius:.5rem; overflow:hidden; }
+  .product-media img { width:100%; height:100%; object-fit:cover; display:block; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <div class="card card-order p-4">
+        <div class="row g-4">
+          <div class="col-md-5">
+            <div class="product-media ratio ratio-4x3">
+              <img src="{{ url_for('static', filename=(static_image_folder ~ '/' ~ (product.get('image') or 'placeholder.jpg'))) }}" alt="{{ product.title }}">
+            </div>
+            <h4 class="mt-3">{{ product.title }}</h4>
+            <div class="mb-2">
+              <strong class="text-success">KES {{ "{:,}".format(product.price) }}</strong>
+              <div class="text-muted small">{{ product.get('unit','') }}</div>
+            </div>
+            <p class="text-muted small">{{ product.get('excerpt','') }}</p>
+          </div>
+
+          <div class="col-md-7">
+            <h5 class="mb-3">Place your order</h5>
+            <p class="hint">We will contact you to confirm availability and delivery. Fields marked * are required.</p>
+
+            <form id="orderForm" method="post" novalidate>
+              {# CSRF token via context processor (generate_csrf) #}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+              {# Honeypot to trap bots #}
+              <div style="display:none;">
+                <label>Leave this empty</label>
+                <input name="website" type="text" autocomplete="off">
+              </div>
+
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label">Full name *</label>
+                  <input name="buyer_name" class="form-control" required>
+                  <div class="invalid-feedback">Please enter your name.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Phone *</label>
+                  <input name="buyer_phone" class="form-control" required>
+                  <div class="invalid-feedback">Please enter a phone number.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Email</label>
+                  <input name="buyer_email" type="email" class="form-control">
+                </div>
+
+                <div class="col-md-3">
+                  <label class="form-label">Quantity *</label>
+                  <input name="quantity" type="number" min="1" value="1" class="form-control" required>
+                </div>
+
+                <div class="col-12">
+                  <label class="form-label">Delivery address</label>
+                  <input name="address" class="form-control">
+                </div>
+
+                <div class="col-12">
+                  <label class="form-label">Notes</label>
+                  <textarea name="notes" class="form-control" rows="3"></textarea>
+                </div>
+
+                <div class="col-12 d-flex justify-content-between align-items-center">
+                  <small class="hint">We aim to reply within 24–48 hours. Avoid duplicate submissions.</small>
+                  <div>
+                    <button id="submitBtn" type="submit" class="btn btn-amber">Place order</button>
+                    <a href="{{ url_for('product_detail', product_id=product.id) }}" class="btn btn-outline-secondary ms-2">Back</a>
+                  </div>
+                </div>
+              </div>
+            </form>
+
+            <div id="orderResult" class="mt-3" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Success modal (optional) #}
+<div class="modal fade" id="orderModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body" id="orderModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+(function(){
+  const form = document.getElementById('orderForm');
+  const resultEl = document.getElementById('orderResult');
+  const submitBtn = document.getElementById('submitBtn');
+
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+
+    // HTML5 validation
+    if (!form.checkValidity()) {
+      form.classList.add('was-validated');
+      return;
+    }
+
+    // Honeypot
+    if (form.website && form.website.value.trim() !== '') {
+      resultEl.innerHTML = '<div class="alert alert-success">Thanks — your message was received.</div>';
+      form.reset();
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Placing order…';
+
+    // Build payload
+    const payload = {
+      buyer_name: form.buyer_name.value.trim(),
+      buyer_phone: form.buyer_phone.value.trim(),
+      buyer_email: form.buyer_email.value.trim(),
+      quantity: Number(form.quantity.value) || 1,
+      address: form.address.value.trim(),
+      notes: form.notes.value.trim()
+    };
+
+    try {
+      const url = window.location.pathname; // POST to same URL
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': form.csrf_token.value },
+        body: JSON.stringify(payload),
+        credentials: 'same-origin'
+      });
+
+      const json = await res.json().catch(()=>null);
+
+      if (res.ok && json && json.success) {
+        resultEl.innerHTML = '<div class="alert alert-success">Order placed. Reference: <strong>' + json.order_id + '</strong></div>';
+        form.reset();
+        // show modal
+        const modal = new bootstrap.Modal(document.getElementById('orderModal'));
+        document.getElementById('orderModalBody').innerHTML = '<div class="text-success"><h5>Order received</h5><p>Your order ID is <strong>' + json.order_id + '</strong>.</p></div>';
+        modal.show();
+        // optional redirect after short delay
+        setTimeout(()=>{ window.location.href = "{{ url_for('index') }}"; }, 2200);
+      } else {
+        const msg = (json && json.message) ? json.message : 'Could not place order. Please try again.';
+        resultEl.innerHTML = '<div class="alert alert-danger">' + msg + '</div>';
+      }
+    } catch (err) {
+      resultEl.innerHTML = '<div class="alert alert-danger">Network error. Please try again.</div>';
+      console.error(err);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Place order';
+    }
+  });
+})();
+</script>
+{% endblock %}

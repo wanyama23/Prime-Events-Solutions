@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Home — Prime Events{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-bg" style="background-image: url('{{ url_for('static', filename='images/hero_banner.jpg') }}');"></div>
+  <div class="hero-overlay"></div>
+
+  <div class="container hero-content">
+    <div class="row align-items-center">
+      <div class="col-lg-7">
+        <h1 class="hero-title">PLAN YOUR PERFECT EVENT WITH US</h1>
+        <p class="hero-sub">From catering to tents and professional audio — we handle every detail.</p>
+        <p class="hero-desc">Trusted by hundreds of clients for weddings, corporate events and private celebrations. Get a quote or browse our services to start planning.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg me-2" href="{{ url_for('quote') }}">Get a Quote</a>
+          <a class="btn btn-outline-light btn-lg" href="{{ url_for('shop') }}">View Services</a>
+        </div>
+      </div>
+
+      <div class="col-lg-5 d-none d-lg-block">
+        <div class="card promo-card shadow-lg">
+          <img src="{{ url_for('static', filename='images/catering_card.jpg') }}" class="card-img-top" alt="Catering">
+          <div class="card-body">
+            <h5 class="card-title">Featured: Catering Packages</h5>
+            <p class="card-text">Tailored menus and full-service catering for every occasion.</p>
+            <a href="{{ url_for('shop') }}?category=catering" class="card-link btn-amber">Explore</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="services container my-5">
+  <div class="row g-4">
+    {% for p in featured %}
+    <div class="col-sm-6 col-lg-3">
+      <div class="card service-card h-100">
+        <img src="{{ url_for('static', filename='images/' ~ (p['image'] or 'placeholder.jpg')) }}" class="card-img-top" alt="{{ p['title'] }}">
+        <div class="card-body d-flex flex-column">
+          <h5 class="card-title">{{ p['title'] }}</h5>
+          <p class="card-text small text-muted">{{ p['excerpt'] }}</p>
+          <div class="mt-auto d-flex justify-content-between align-items-center">
+            <span class="fw-bold">{{ p['price'] }} {{ p['unit'] }}</span>
+            <div>
+              {% set pid = p.get('id') if p is mapping else (p.id if p is not none else None) %}
+              {% if pid %}
+                <a href="{{ url_for('product_detail', product_id=pid) }}" class="btn btn-sm btn-cool me-2">Details</a>
+                <button class="btn btn-sm btn-amber add-to-cart"
+                        data-id="{{ pid }}"
+                        data-title="{{ p['title'] if p is mapping else p.title }}"
+                        data-price="{{ p['price'] if p is mapping else p.price }}"
+                        data-unit="{{ p['unit'] if p is mapping else p.unit }}">Add</button>
+              {% else %}
+                <span class="text-muted small">Details unavailable</span>
+                <button class="btn btn-sm btn-amber disabled" disabled>Add</button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

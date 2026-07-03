@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{% block title %}{{ title or "Prime Events Solutions" }}{% endblock %}</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Site CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="palette-navy">
+
+  <!-- Navbar -->
+  <nav id="mainNavbar" class="navbar navbar-expand-lg fixed-top">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center" href="{{ url_for('index') }}">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="logo" class="me-2" style="height:36px;width:auto;border-radius:6px;">
+        <span class="logo-text">Prime</span><span class="logo-accent ms-1">Events</span>
+      </a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navCollapse"
+              aria-controls="navCollapse" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navCollapse">
+        <ul class="navbar-nav ms-auto align-items-lg-center">
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('index') }}">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('shop') }}">Services</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('quote') }}">Get a Quote</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('about') }}">About</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('terms') }}">Terms</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('privacy') }}">Privacy</a></li>
+        </ul>
+
+        <div class="d-flex align-items-center ms-3">
+          <a class="btn btn-link icon-btn me-2" href="{{ url_for('cart') }}" title="Cart">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span id="cart-count" class="badge bg-danger ms-1">0</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Page content -->
+  <main class="mt-navbar">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="row gy-4">
+        <div class="col-md-4">
+          <img src="{{ url_for('static', filename='images/logo.png') }}" class="footer-logo mb-2" alt="logo">
+          <p class="small text-muted">Premium catering, tents, seating and audio for unforgettable events.</p>
+          <div class="socials mt-2">
+            <a class="social-link" href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+            <a class="social-link" href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+            <a class="social-link" href="#" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <h6>Contact</h6>
+          <ul class="list-unstyled small footer-links">
+            <li><i class="fa-solid fa-phone me-2"></i>+254 700 000 000</li>
+            <li><i class="fa-solid fa-envelope me-2"></i>info@primeevents.co.ke</li>
+            <li><i class="fa-solid fa-location-dot me-2"></i>P.O. Box 12345 — Mombasa</li>
+          </ul>
+        </div>
+
+        <div class="col-md-4">
+          <h6>Quick Links</h6>
+          <ul class="list-unstyled small footer-links">
+            <li><a href="{{ url_for('shop') }}">Services</a></li>
+            <li><a href="{{ url_for('quote') }}">Request a Quote</a></li>
+            <li><a href="{{ url_for('contact') }}">Contact Us</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="text-center mt-4 small text-muted">
+        &copy; {{ (2026) }} Prime Events Solutions — All rights reserved.
+      </div>
+    </div>
+  </footer>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+
+<script>
+  (function(){
+    const navbar = document.getElementById('mainNavbar');
+    const threshold = 80;
+    function onScroll(){
+      const scrolled = window.scrollY || window.pageYOffset;
+      if (!navbar) return;
+      if (scrolled > threshold) navbar.classList.add('solid');
+      else navbar.classList.remove('solid');
+    }
+    function parallax(){
+      const hero = document.querySelector('.hero');
+      const bg = document.querySelector('.hero-bg');
+      if (!hero || !bg) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const rect = hero.getBoundingClientRect();
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      if (rect.bottom < 0 || rect.top > vh) return;
+      const center = rect.top + rect.height/2;
+      const offset = (vh/2 - center) * 0.03;
+      bg.style.transform = `translate3d(0, ${offset}px, 0) scale(${1 + Math.abs(offset)*0.0008})`;
+    }
+    document.addEventListener('DOMContentLoaded', function(){
+      onScroll(); parallax();
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('scroll', parallax, { passive: true });
+      window.addEventListener('resize', parallax);
+    });
+  })();
+
+  (function(){
+    const cartKey = 'prime_cart_v1';
+    function loadCart(){ try { return JSON.parse(localStorage.getItem(cartKey) || '[]'); } catch(e){ return []; } }
+    function saveCart(c){ localStorage.setItem(cartKey, JSON.stringify(c)); }
+    function updateCartCount(){
+      const c = loadCart();
+      const count = c.reduce((s,i)=>s + (i.quantity||0), 0);
+      const el = document.getElementById('cart-count');
+      if (el) el.textContent = count;
+    }
+    function addToCart(item){
+      const cart = loadCart();
+      const existing = cart.find(i=>i.product_id===item.product_id);
+      if (existing){ existing.quantity += item.quantity; existing.total_price = existing.quantity * existing.unit_price; }
+      else { cart.push(item); }
+      saveCart(cart);
+      updateCartCount();
+      // toast
+      const toast = document.createElement('div');
+      toast.className = 'toast align-items-center text-bg-success border-0';
+      toast.style.position = 'fixed'; toast.style.right = '16px'; toast.style.bottom = '16px'; toast.style.zIndex = 99999;
+      toast.innerHTML = `<div class="d-flex"><div class="toast-body">${item.title} added to cart</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+      document.body.appendChild(toast);
+      const bs = bootstrap.Toast.getOrCreateInstance(toast);
+      bs.show();
+      setTimeout(()=> toast.remove(), 3500);
+    }
+    document.addEventListener('click', function(e){
+      const btn = e.target.closest('.add-to-cart');
+      if (!btn) return;
+      const id = parseInt(btn.getAttribute('data-id'));
+      const title = btn.getAttribute('data-title');
+      const price = parseFloat(btn.getAttribute('data-price') || 0);
+      const unit = btn.getAttribute('data-unit') || '';
+      addToCart({ product_id: id, title: title, quantity: 1, unit_price: price, total_price: price, unit: unit });
+    });
+    document.addEventListener('DOMContentLoaded', updateCartCount);
+  })();
+
+
+
+/* Add-to-cart handler: stores cart in localStorage and syncs to /api/cart/save */
+(function () {
+  const STORAGE_KEY = 'prime_cart_v1';
+  const SYNC_URL = '{{ url_for("api_cart_save") }}'; // Jinja will render this
+  const SYNC_DEBOUNCE_MS = 800;
+
+  // Read cart from localStorage
+  function loadCart() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    } catch (e) {
+      console.warn('Invalid cart in localStorage, resetting', e);
+      localStorage.removeItem(STORAGE_KEY);
+      return [];
+    }
+  }
+
+  // Save cart to localStorage
+  function saveCart(cart) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+    updateCartCount(cart);
+    debouncedServerSave(cart);
+  }
+
+  // Update small cart count UI if present
+  function updateCartCount(cart) {
+    const el = document.getElementById('cart-count');
+    if (!el) return;
+    const totalQty = cart.reduce((s, it) => s + (parseInt(it.quantity || 0) || 0), 0);
+    el.textContent = totalQty > 0 ? totalQty : '';
+  }
+
+  // Add or increment item in cart
+  function addItem(item) {
+    const cart = loadCart();
+    const idx = cart.findIndex(i => String(i.product_id) === String(item.product_id));
+    if (idx > -1) {
+      cart[idx].quantity = (parseInt(cart[idx].quantity || 0) || 0) + (parseInt(item.quantity || 1) || 1);
+      cart[idx].total_price = parseFloat((cart[idx].quantity * parseFloat(cart[idx].unit_price || 0)).toFixed(2));
+    } else {
+      const qty = parseInt(item.quantity || 1) || 1;
+      cart.push({
+        product_id: item.product_id,
+        title: item.title,
+        quantity: qty,
+        unit_price: parseFloat(item.unit_price || 0),
+        total_price: parseFloat((qty * parseFloat(item.unit_price || 0)).toFixed(2)),
+        unit: item.unit || ''
+      });
+    }
+    saveCart(cart);
+  }
+
+  // Debounced server sync
+  let syncTimer = null;
+  function debouncedServerSave(cart) {
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => serverSave(cart), SYNC_DEBOUNCE_MS);
+  }
+
+  // POST cart to server /api/cart/save
+  async function serverSave(cart) {
+    try {
+      await fetch(SYNC_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: cart })
+      });
+      // optional: you can show a small success indicator here
+    } catch (err) {
+      console.warn('Failed to sync cart to server', err);
+    }
+  }
+
+  // Attach listeners to Add buttons
+  function enableAddButtons(root = document) {
+    const buttons = root.querySelectorAll('.add-to-cart');
+    buttons.forEach(btn => {
+      // ensure button is enabled
+      btn.disabled = false;
+      btn.addEventListener('click', (e) => {
+        const el = e.currentTarget;
+        // read attributes safely
+        const pid = el.getAttribute('data-id') || el.dataset.id;
+        const title = el.getAttribute('data-title') || el.dataset.title || '';
+        const price = el.getAttribute('data-price') || el.dataset.price || '0';
+        const unit = el.getAttribute('data-unit') || el.dataset.unit || '';
+        if (!pid) {
+          console.warn('Add-to-cart clicked but product id missing');
+          return;
+        }
+        // create item and add
+        addItem({
+          product_id: pid,
+          title: title,
+          unit_price: parseFloat(price) || 0,
+          unit: unit,
+          quantity: 1
+        });
+
+        // small visual feedback
+        btn.classList.add('btn-success');
+        setTimeout(() => btn.classList.remove('btn-success'), 600);
+
+        // optional: show a toast or alert
+        showMiniToast(`${title} added to cart`);
+      });
+    });
+  }
+
+  // Minimal toast (non-blocking)
+  function showMiniToast(msg) {
+    try {
+      const id = 'mini-cart-toast';
+      let t = document.getElementById(id);
+      if (!t) {
+        t = document.createElement('div');
+        t.id = id;
+        t.style.position = 'fixed';
+        t.style.right = '16px';
+        t.style.bottom = '16px';
+        t.style.zIndex = 1050;
+        document.body.appendChild(t);
+      }
+      t.textContent = msg;
+      t.style.background = 'rgba(0,0,0,0.8)';
+      t.style.color = '#fff';
+      t.style.padding = '8px 12px';
+      t.style.borderRadius = '6px';
+      t.style.transition = 'opacity 0.3s';
+      t.style.opacity = '1';
+      setTimeout(() => { t.style.opacity = '0'; }, 1200);
+    } catch (e) { /* ignore */ }
+  }
+
+  // Initialize on DOM ready
+  document.addEventListener('DOMContentLoaded', () => {
+    // enable buttons present on page
+    enableAddButtons(document);
+    // update cart count from existing storage
+    updateCartCount(loadCart());
+
+    // If your app dynamically injects product cards later (AJAX), call enableAddButtons(newNode)
+    // Example: enableAddButtons(document.getElementById('new-cards-container'));
+  });
+
+  // Expose helper for console debugging
+  window.__primeCart = {
+    load: loadCart,
+    save: saveCart,
+    add: addItem,
+    clear: () => { localStorage.removeItem(STORAGE_KEY); updateCartCount([]); }
+  };
+})();
+  </script> 
+<!-- <script>
+(function () {
+  const STORAGE_KEY = 'prime_cart_v1';
+  const SYNC_URL = '{{ url_for("api_cart_save") }}'; // render this in base.html
+  const SYNC_DEBOUNCE_MS = 700;
+
+  function loadCart() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+    catch (e) { localStorage.removeItem(STORAGE_KEY); return []; }
+  }
+  function saveCart(cart) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+    updateCartCount(cart);
+    renderCartDropdown(cart);
+    debouncedServerSave(cart);
+  }
+
+  function findIndex(cart, product_id) {
+    return cart.findIndex(i => String(i.product_id) === String(product_id));
+  }
+
+  function addItem(item) {
+    const cart = loadCart();
+    const idx = findIndex(cart, item.product_id);
+    if (idx > -1) {
+      cart[idx].quantity = (parseInt(cart[idx].quantity || 0) || 0) + (parseInt(item.quantity || 1) || 1);
+      cart[idx].total_price = +(cart[idx].quantity * parseFloat(cart[idx].unit_price || 0)).toFixed(2);
+    } else {
+      const qty = parseInt(item.quantity || 1) || 1;
+      cart.push({
+        product_id: String(item.product_id),
+        title: item.title || '',
+        quantity: qty,
+        unit_price: parseFloat(item.unit_price || 0) || 0,
+        total_price: +(qty * (parseFloat(item.unit_price || 0) || 0)).toFixed(2),
+        unit: item.unit || ''
+      });
+    }
+    saveCart(cart);
+    showToast(`${item.title} added to cart`);
+  }
+
+  function changeQuantity(product_id, newQty) {
+    const cart = loadCart();
+    const idx = findIndex(cart, product_id);
+    if (idx === -1) return;
+    newQty = Math.max(0, parseInt(newQty || 0) || 0);
+    if (newQty === 0) cart.splice(idx, 1);
+    else {
+      cart[idx].quantity = newQty;
+      cart[idx].total_price = +(newQty * parseFloat(cart[idx].unit_price || 0)).toFixed(2);
+    }
+    saveCart(cart);
+  }
+
+  function removeItem(product_id) {
+    const cart = loadCart();
+    const idx = findIndex(cart, product_id);
+    if (idx === -1) return;
+    cart.splice(idx, 1);
+    saveCart(cart);
+  }
+
+  function updateCartCount(cart) {
+    const el = document.getElementById('cart-count');
+    if (!el) return;
+    const totalQty = cart.reduce((s, it) => s + (parseInt(it.quantity || 0) || 0), 0);
+    el.textContent = totalQty > 0 ? totalQty : '';
+  }
+
+  function formatCurrency(v) { return Number(v || 0).toFixed(2); }
+
+  function renderCartDropdown(cart) {
+    const root = document.getElementById('cart-dropdown-root');
+    if (!root) return;
+    if (!cart || !cart.length) {
+      root.innerHTML = '<p class="text-muted mb-0">Your cart is empty.</p>';
+      return;
+    }
+    let html = '<div class="list-group">';
+    cart.forEach(it => {
+      html += `
+        <div class="list-group-item d-flex align-items-start justify-content-between">
+          <div style="flex:1;">
+            <div class="fw-semibold">${escapeHtml(it.title)}</div>
+            <div class="small text-muted">Ksh ${formatCurrency(it.unit_price)} ${escapeHtml(it.unit)}</div>
+            <div class="mt-2 d-flex gap-2 align-items-center">
+              <input type="number" min="0" value="${it.quantity}" data-pid="${it.product_id}" class="form-control form-control-sm cart-qty" style="width:80px;">
+              <button class="btn btn-sm btn-outline-danger cart-remove" data-pid="${it.product_id}">Remove</button>
+            </div>
+          </div>
+          <div class="text-end ms-2"><strong>Ksh ${formatCurrency(it.total_price)}</strong></div>
+        </div>`;
+    });
+    html += '</div>';
+    const total = cart.reduce((s, it) => s + (parseFloat(it.total_price) || 0), 0);
+    html += `<div class="mt-2 text-end"><strong>Total: Ksh ${formatCurrency(total)}</strong></div>`;
+    root.innerHTML = html;
+
+    root.querySelectorAll('.cart-qty').forEach(inp => {
+      inp.addEventListener('change', (e) => {
+        const pid = e.target.getAttribute('data-pid');
+        const val = parseInt(e.target.value || 0) || 0;
+        changeQuantity(pid, val);
+      });
+    });
+    root.querySelectorAll('.cart-remove').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const pid = e.currentTarget.getAttribute('data-pid');
+        removeItem(pid);
+      });
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, function (m) {
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]);
+    });
+  }
+
+  let syncTimer = null;
+  function debouncedServerSave(cart) {
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => serverSave(cart), SYNC_DEBOUNCE_MS);
+  }
+  async function serverSave(cart) {
+    try {
+      await fetch(SYNC_URL, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ items: cart })
+      });
+    } catch (err) {
+      console.warn('Cart sync failed', err);
+    }
+  }
+
+  function showToast(msg) {
+    try {
+      const containerId = 'prime-toast-container';
+      let container = document.getElementById(containerId);
+      if (!container) {
+        container = document.createElement('div');
+        container.id = containerId;
+        container.style.position = 'fixed';
+        container.style.right = '16px';
+        container.style.bottom = '16px';
+        container.style.zIndex = 1060;
+        document.body.appendChild(container);
+      }
+      const toast = document.createElement('div');
+      toast.className = 'toast align-items-center text-bg-success border-0';
+      toast.setAttribute('role','alert');
+      toast.setAttribute('aria-live','assertive');
+      toast.setAttribute('aria-atomic','true');
+      toast.innerHTML = `<div class="d-flex"><div class="toast-body">${escapeHtml(msg)}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+      container.appendChild(toast);
+      const bs = bootstrap.Toast.getOrCreateInstance(toast);
+      bs.show();
+      setTimeout(()=> { bs.hide(); toast.remove(); }, 2200);
+    } catch (e) { console.warn(e); }
+  }
+
+  function enableAddButtons(root = document) {
+    const buttons = root.querySelectorAll('.add-to-cart');
+    buttons.forEach(btn => {
+      btn.disabled = false;
+      if (btn.__primeBound) return;
+      btn.__primeBound = true;
+      btn.addEventListener('click', (e) => {
+        const el = e.currentTarget;
+        const pid = el.getAttribute('data-id') || el.dataset.id;
+        const title = el.getAttribute('data-title') || el.dataset.title || '';
+        const price = el.getAttribute('data-price') || el.dataset.price || '0';
+        const unit = el.getAttribute('data-unit') || el.dataset.unit || '';
+        if (!pid) { console.warn('Add-to-cart clicked but product id missing'); return; }
+        addItem({ product_id: pid, title: title, unit_price: parseFloat(price) || 0, unit: unit, quantity: 1 });
+        el.classList.add('btn-success');
+        setTimeout(() => el.classList.remove('btn-success'), 500);
+      });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const cart = loadCart();
+    updateCartCount(cart);
+    renderCartDropdown(cart);
+    enableAddButtons(document);
+  });
+
+  window.primeCart = {
+    load: loadCart,
+    save: saveCart,
+    add: addItem,
+    remove: removeItem,
+    changeQty: changeQuantity,
+    clear: () => { localStorage.removeItem(STORAGE_KEY); updateCartCount([]); renderCartDropdown([]); }
+  };
+})();
+</script> -->
+
+
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,9 @@
+{# templates/_macros.html #}
+{% macro image_url(item) -%}
+  {%- if item is mapping -%}
+    {%- set fname = item.get('image') or 'placeholder.jpeg' -%}
+  {%- else -%}
+    {%- set fname = (item.image if item.image is not none else 'placeholder.jpeg') -%}
+  {%- endif -%}
+  {{ url_for('static', filename='images/' ~ fname) }}
+{%- endmacro %}

@@ -1,0 +1,512 @@
+{% extends "base.html" %}
+{% from '_macros.html' import image_url %}
+
+{% block title %}Services — Prime Events{% endblock %}
+
+{% block content %}
+<section class="container my-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Services</h2>
+    <form class="d-flex" method="get" action="{{ url_for('shop') }}">
+      <input name="q" class="form-control form-control-sm me-2" placeholder="Search services" value="{{ request.args.get('q','') }}">
+      <button class="btn btn-sm btn-primary">Search</button>
+    </form>
+  </div>
+
+  <div class="mb-3">
+    <div class="btn-group" role="group">
+      {% for c in categories %}
+        <a href="{{ url_for('shop') }}?category={{ c }}" class="btn btn-sm {% if active_category==c %}btn-amber{% else %}btn-outline-primary{% endif %}">{{ c|capitalize }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="row g-4">
+{% for p in products %}
+  {% set pid = p.get('id') if p is mapping else (p.id if p is not none else None) %}
+  <div class="col-sm-6 col-lg-3">
+    <div class="card service-card h-100">
+      <!-- clickable image with full data-image URL -->
+      <img
+        src="{{ url_for('static', filename='images/' ~ (p['image'] if p is mapping else (p.image or 'placeholder.jpeg'))) }}"
+        onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/placeholder.jpeg') }}';"
+        class="card-img-top clickable-product-image"
+        alt="{{ p['title'] if p is mapping else p.title }}"
+        style="cursor:pointer;"
+        {% if pid %}
+          data-id="{{ pid }}"
+          data-title="{{ p['title'] if p is mapping else p.title }}"
+          data-desc="{{ p.get('excerpt','') if p is mapping else (p.excerpt or '') }}"
+          data-price="{{ (p['price'] if p is mapping else p.price) }}"
+          data-unit="{{ (p['unit'] if p is mapping else p.unit) }}"
+          data-image="{{ url_for('static', filename='images/' ~ (p['image'] if p is mapping else (p.image or 'placeholder.jpeg'))) }}"
+        {% endif %}
+      >
+
+      <div class="card-body d-flex flex-column">
+        <h5 class="card-title mb-1">
+          {% if pid %}
+            <a href="javascript:void(0)" class="product-title-link text-decoration-none"
+               data-id="{{ pid }}"
+               data-title="{{ p['title'] if p is mapping else p.title }}"
+               data-desc="{{ p.get('excerpt','') if p is mapping else (p.excerpt or '') }}"
+               data-price="{{ (p['price'] if p is mapping else p.price) }}"
+               data-unit="{{ (p['unit'] if p is mapping else p.unit) }}"
+               data-image="{{ url_for('static', filename='images/' ~ (p['image'] if p is mapping else (p.image or 'placeholder.jpeg'))) }}"
+               style="color:inherit;">
+              {{ p['title'] if p is mapping else p.title }}
+            </a>
+          {% else %}
+            {{ p['title'] if p is mapping else p.title }}
+          {% endif %}
+        </h5>
+
+        <p class="card-text small text-muted mb-3">{{ p['excerpt'] if p is mapping else p.excerpt }}</p>
+
+        <div class="mt-auto d-flex justify-content-between align-items-center">
+          <div>
+            <strong class="text-success">KES {{ "{:,}".format(p['price']) if p is mapping else (p.price) }}</strong>
+            <div class="small text-muted">{{ (p['unit'] if p is mapping else p.unit) }}</div>
+          </div>
+
+          <div>
+            {% if pid %}
+              <button type="button" class="btn btn-sm btn-cool me-2 btn-details"
+                      data-id="{{ pid }}"
+                      data-title="{{ p['title'] if p is mapping else p.title }}"
+                      data-desc="{{ p.get('excerpt','') if p is mapping else (p.excerpt or '') }}"
+                      data-price="{{ (p['price'] if p is mapping else p.price) }}"
+                      data-unit="{{ (p['unit'] if p is mapping else p.unit) }}"
+                      data-image="{{ url_for('static', filename='images/' ~ (p['image'] if p is mapping else (p.image or 'placeholder.jpeg'))) }}">
+                Details
+              </button>
+
+              <button class="btn btn-sm btn-amber add-to-cart"
+                      type="button"
+                      data-id="{{ pid }}"
+                      data-title="{{ p['title'] if p is mapping else p.title }}"
+                      data-price="{{ (p['price'] if p is mapping else p.price) }}"
+                      data-unit="{{ (p['unit'] if p is mapping else p.unit) }}"
+                      data-image="{{ url_for('static', filename='images/' ~ (p['image'] if p is mapping else (p.image or 'placeholder.jpeg'))) }}">
+                Add
+              </button>
+            {% else %}
+              <span class="text-muted small">Details unavailable</span>
+              <button class="btn btn-sm btn-amber disabled" disabled>Add</button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endfor %}
+
+  </div>
+</section>
+
+<!-- Details modal -->
+<div class="modal fade" id="serviceDetailsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-body p-0">
+        <div class="row g-0">
+          <div class="col-md-6">
+            <img id="detail-image" src="{{ url_for('static', filename='images/placeholder.jpeg') }}" alt="" class="w-100 h-100 object-cover">
+          </div>
+          <div class="col-md-6 p-4">
+            <h4 id="detail-title"></h4>
+            <p id="detail-desc" class="text-muted small"></p>
+            <div class="mb-3">
+              <strong id="detail-price" class="text-success"></strong>
+              <div class="small text-muted" id="detail-unit"></div>
+            </div>
+            <div class="d-flex gap-2">
+              <button id="detail-add" class="btn btn-amber">Add to cart</button>
+              <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer py-1">
+        <small class="text-muted">Items added to cart will appear in your cart for billing.</small>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+
+
+<script>
+(function () {
+  const STORAGE_KEY = 'prime_cart_v1';
+
+  /* ---------- Storage helpers ---------- */
+  function loadCart() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+    catch (e) { localStorage.removeItem(STORAGE_KEY); return []; }
+  }
+  function saveCart(cart) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+    updateCartCount(cart);
+    renderCartDropdown(cart);
+  }
+
+  /* ---------- UI helpers ---------- */
+  function updateCartCount(cart) {
+    const el = document.getElementById('cart-count');
+    if (!el) return;
+    const total = cart.reduce((s, i) => s + (parseInt(i.quantity || 0) || 0), 0);
+    el.textContent = total > 0 ? total : '';
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, function (m) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
+    });
+  }
+
+  function renderCartDropdown(cart) {
+    const root = document.getElementById('cart-dropdown-root');
+    if (!root) return;
+    if (!cart || cart.length === 0) {
+      root.innerHTML = '<p class="text-muted mb-0">Cart is empty</p>';
+      return;
+    }
+    root.innerHTML = cart.map(it =>
+      `<div class="d-flex align-items-center mb-2">
+         <img src="${escapeHtml(it.image)}" style="width:48px;height:48px;object-fit:cover;border-radius:4px;margin-right:8px;">
+         <div class="small">
+           <div>${escapeHtml(it.title)}</div>
+           <div class="text-muted">${it.quantity} × KES ${Number(it.unit_price).toLocaleString()}</div>
+         </div>
+       </div>`
+    ).join('');
+  }
+
+  /* ---------- Cart operations ---------- */
+  function addItemToCart(item) {
+    const cart = loadCart();
+    const idx = cart.findIndex(i => String(i.product_id) === String(item.product_id));
+    if (idx > -1) {
+      cart[idx].quantity = (parseInt(cart[idx].quantity || 0) || 0) + (parseInt(item.quantity || 1) || 1);
+      cart[idx].total_price = +(cart[idx].quantity * parseFloat(cart[idx].unit_price || 0)).toFixed(2);
+    } else {
+      const qty = parseInt(item.quantity || 1) || 1;
+      cart.push({
+        product_id: String(item.product_id),
+        title: item.title || '',
+        quantity: qty,
+        unit_price: parseFloat(item.unit_price || 0) || 0,
+        total_price: +(qty * (parseFloat(item.unit_price || 0) || 0)).toFixed(2),
+        unit: item.unit || '',
+        image: item.image || ''
+      });
+    }
+    saveCart(cart);
+  }
+
+  /* ---------- Binding add-to-cart buttons ---------- */
+  function bindAddButtons(root = document) {
+    root.querySelectorAll('.add-to-cart').forEach(btn => {
+      if (btn.__bound) return;
+      btn.__bound = true;
+      btn.disabled = false;
+      btn.addEventListener('click', function (e) {
+        const el = e.currentTarget;
+        const pid = el.getAttribute('data-id');
+        if (!pid) { console.warn('Missing product id'); return; }
+        const item = {
+          product_id: pid,
+          title: el.getAttribute('data-title') || '',
+          unit_price: parseFloat(el.getAttribute('data-price') || 0) || 0,
+          unit: el.getAttribute('data-unit') || '',
+          image: el.getAttribute('data-image') || '',
+          quantity: 1
+        };
+        addItemToCart(item);
+        el.classList.add('btn-success');
+        setTimeout(()=> el.classList.remove('btn-success'), 500);
+      });
+    });
+  }
+
+  /* ---------- Details modal binding ---------- */
+  function bindDetailsButtons(root = document) {
+    const modalEl = document.getElementById('serviceDetailsModal') || document.getElementById('productImageModal');
+    if (!modalEl) {
+      console.warn('Details modal not found: expected #serviceDetailsModal or #productImageModal');
+      return;
+    }
+
+    // modal elements (IDs expected in template)
+    const modalImg = modalEl.querySelector('#detail-image') || modalEl.querySelector('#modal-image');
+    const modalTitle = modalEl.querySelector('#detail-title') || modalEl.querySelector('#modal-title');
+    const modalDesc = modalEl.querySelector('#detail-desc') || modalEl.querySelector('#modal-desc');
+    const modalPrice = modalEl.querySelector('#detail-price');
+    const modalUnit = modalEl.querySelector('#detail-unit') || modalEl.querySelector('#modal-unit');
+    const modalSku = modalEl.querySelector('#detail-sku') || modalEl.querySelector('#modal-sku');
+    const addBtn = modalEl.querySelector('#detail-add') || modalEl.querySelector('#detail-add-btn') || modalEl.querySelector('#modal-add');
+
+    // create bootstrap modal instance lazily
+    let bsModal;
+    function getBsModal() {
+      if (!bsModal) {
+        try { bsModal = new bootstrap.Modal(modalEl); }
+        catch (e) { console.error('Bootstrap modal init failed', e); }
+      }
+      return bsModal;
+    }
+
+    function openModalFromElement(el) {
+      if (!el) return;
+      const pid = el.getAttribute('data-id') || el.getAttribute('data-product-id') || '';
+      const t = el.getAttribute('data-title') || el.getAttribute('title') || '';
+      const d = el.getAttribute('data-desc') || el.getAttribute('data-description') || '';
+      const p = el.getAttribute('data-price') || el.getAttribute('data-unit-price') || '';
+      const u = el.getAttribute('data-unit') || '';
+      const im = el.getAttribute('data-image') || el.getAttribute('src') || '';
+
+      if (modalTitle) modalTitle.textContent = t;
+      if (modalDesc) modalDesc.textContent = d;
+      if (modalPrice) modalPrice.textContent = p ? ('KES ' + Number(p).toLocaleString()) : '';
+      if (modalUnit) modalUnit.textContent = u;
+      if (modalSku) modalSku.textContent = pid;
+      if (modalImg && im) modalImg.src = im;
+
+      if (addBtn) {
+        addBtn.onclick = function () {
+          addItemToCart({
+            product_id: pid,
+            title: t,
+            unit_price: parseFloat(p) || 0,
+            unit: u,
+            image: im,
+            quantity: 1
+          });
+          const modal = getBsModal();
+          if (modal) modal.hide();
+        };
+      }
+
+      const modal = getBsModal();
+      if (modal) modal.show();
+    }
+
+    // bind to elements that should open modal
+    root.querySelectorAll('.btn-details, .clickable-product-image, .product-title-link').forEach(el => {
+      if (el.__detailsBound) return;
+      el.__detailsBound = true;
+      el.addEventListener('click', function (e) {
+        e.preventDefault && e.preventDefault();
+        openModalFromElement(el);
+      });
+    });
+  }
+
+  /* ---------- Init on DOM ready ---------- */
+  document.addEventListener('DOMContentLoaded', function () {
+    bindAddButtons(document);
+    bindDetailsButtons(document);
+    const cart = loadCart();
+    updateCartCount(cart);
+    renderCartDropdown(cart);
+    console.log('[prime_shop] initialized');
+  });
+
+  // expose for dynamic updates
+  window.__primeShop = { bindAddButtons, bindDetailsButtons, addItemToCart, loadCart, saveCart };
+})();
+</script>
+
+{% endblock %}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- <script>
+(function () {
+  const STORAGE_KEY = 'prime_cart_v1';
+
+  function loadCart(){ try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch(e){ localStorage.removeItem(STORAGE_KEY); return []; } }
+  function saveCart(cart){ localStorage.setItem(STORAGE_KEY, JSON.stringify(cart)); updateCartCount(cart); renderCartDropdown(cart); }
+
+  function updateCartCount(cart){
+    const el = document.getElementById('cart-count');
+    if (!el) return;
+    const total = cart.reduce((s,i)=> s + (parseInt(i.quantity||0)||0), 0);
+    el.textContent = total > 0 ? total : '';
+  }
+
+  function renderCartDropdown(cart){
+    const root = document.getElementById('cart-dropdown-root');
+    if(!root) return;
+    if(!cart || cart.length === 0){
+      root.innerHTML = '<p class="text-muted mb-0">Cart is empty</p>';
+      return;
+    }
+    root.innerHTML = cart.map(it =>
+      `<div class="d-flex align-items-center mb-2">
+         <img src="${escapeHtml(it.image)}" style="width:48px;height:48px;object-fit:cover;border-radius:4px;margin-right:8px;">
+         <div class="small">
+           <div>${escapeHtml(it.title)}</div>
+           <div class="text-muted">${it.quantity} × KES ${Number(it.unit_price).toLocaleString()}</div>
+         </div>
+       </div>`
+    ).join('');
+  }
+
+  function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+
+  function addItemToCart(item){
+    const cart = loadCart();
+    const idx = cart.findIndex(i => String(i.product_id) === String(item.product_id));
+    if (idx > -1){
+      cart[idx].quantity = (parseInt(cart[idx].quantity||0)||0) + (parseInt(item.quantity||1)||1);
+      cart[idx].total_price = +(cart[idx].quantity * parseFloat(cart[idx].unit_price||0)).toFixed(2);
+    } else {
+      const qty = parseInt(item.quantity||1)||1;
+      cart.push({
+        product_id: String(item.product_id),
+        title: item.title || '',
+        quantity: qty,
+        unit_price: parseFloat(item.unit_price||item.unit_price||item.unit_price||0) || parseFloat(item.unit_price||0) || 0,
+        total_price: +(qty * (parseFloat(item.unit_price||0) || 0)).toFixed(2),
+        unit: item.unit || '',
+        image: item.image || ''
+      });
+    }
+    saveCart(cart);
+  }
+
+  function bindAddButtons(root = document){
+    root.querySelectorAll('.add-to-cart').forEach(btn => {
+      if (btn.__bound) return;
+      btn.__bound = true;
+      btn.disabled = false;
+      btn.addEventListener('click', function (e) {
+        const el = e.currentTarget;
+        const pid = el.getAttribute('data-id');
+        if (!pid) { console.warn('Missing product id'); return; }
+        const item = {
+          product_id: pid,
+          title: el.getAttribute('data-title') || '',
+          unit_price: parseFloat(el.getAttribute('data-price') || 0) || 0,
+          unit: el.getAttribute('data-unit') || '',
+          image: el.getAttribute('data-image') || '',
+          quantity: 1
+        };
+        addItemToCart(item);
+        el.classList.add('btn-success');
+        setTimeout(()=> el.classList.remove('btn-success'), 500);
+      });
+    });
+  }
+
+  function bindDetailsButtons(root = document){
+    const modalEl = document.getElementById('serviceDetailsModal');
+    if(!modalEl) return;
+    const bsModal = new bootstrap.Modal(modalEl);
+    const img = document.getElementById('detail-image');
+    const title = document.getElementById('detail-title');
+    const desc = document.getElementById('detail-desc');
+    const price = document.getElementById('detail-price');
+    const unit = document.getElementById('detail-unit');
+    const addBtn = document.getElementById('detail-add');
+
+    function openModalFromElement(el){
+      const pid = el.getAttribute('data-id');
+      const t = el.getAttribute('data-title') || '';
+      const d = el.getAttribute('data-desc') || '';
+      const p = el.getAttribute('data-price') || '';
+      const u = el.getAttribute('data-unit') || '';
+      const im = el.getAttribute('data-image') || '{{ url_for("static", filename="images/placeholder.jpg") }}';
+
+      title.textContent = t;
+      desc.textContent = d;
+      price.textContent = p ? ('KES ' + Number(p).toLocaleString()) : '';
+      unit.textContent = u;
+      // use the full URL provided in data-image
+      img.src = im;
+
+      addBtn.onclick = function () {
+        addItemToCart({
+          product_id: pid,
+          title: t,
+          unit_price: parseFloat(p) || 0,
+          unit: u,
+          image: im,
+          quantity: 1
+        });
+        bsModal.hide();
+      };
+
+      bsModal.show();
+    }
+
+    root.querySelectorAll('.btn-details').forEach(btn => {
+      if (btn.__detailsBound) return;
+      btn.__detailsBound = true;
+      btn.addEventListener('click', function () { openModalFromElement(btn); });
+    });
+
+    root.querySelectorAll('.clickable-product-image').forEach(imgEl => {
+      if (imgEl.__imgBound) return;
+      imgEl.__imgBound = true;
+      imgEl.addEventListener('click', function () { openModalFromElement(imgEl); });
+    });
+
+    root.querySelectorAll('.product-title-link').forEach(link => {
+      if (link.__titleBound) return;
+      link.__titleBound = true;
+      link.addEventListener('click', function (e) { e.preventDefault(); openModalFromElement(link); });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    bindAddButtons(document);
+    bindDetailsButtons(document);
+    const cart = loadCart();
+    updateCartCount(cart);
+    renderCartDropdown(cart);
+  });
+
+  
+
+  // expose for dynamic updates
+  window.__primeShop = { bindAddButtons, bindDetailsButtons, addItemToCart, loadCart, saveCart };
+})();
+</script> -->

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Admin — Orders{% endblock %}
+{% block content %}
+<div class="container">
+  <h2>Orders</h2>
+  <table class="table table-sm">
+    <thead><tr><th>ID</th><th>Name</th><th>Total</th><th>Status</th><th>When</th><th></th></tr></thead>
+    <tbody>
+      {% for o in orders %}
+        <tr>
+          <td>{{ o['id'] }}</td>
+          <td>{{ o['buyer_name'] }}</td>
+          <td>Ksh {{ o['grand_total'] }}</td>
+          <td>{{ o['payment_status'] }}</td>
+          <td>{{ o['created_at'] }}</td>
+          <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_order_detail', order_id=o['id']) }}">View</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

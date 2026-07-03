@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Request a Quote{% endblock %}
+{% block content %}
+<div class="container">
+  <h2>Request a Quote</h2>
+  <form method="post" class="row g-3">
+    <div class="col-12">
+      <div class="row g-2">
+        {% for p in products %}
+          <div class="col-12 col-md-6">
+            <label class="form-label">{{ p['title'] }} — Ksh {{ p['price'] }}</label>
+            <input type="number" name="quantity_{{ p['id'] }}" min="0" value="0" class="form-control">
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="col-md-6"><input name="client_name" class="form-control" placeholder="Your name" required></div>
+    <div class="col-md-6"><input name="client_email" class="form-control" placeholder="Email"></div>
+    <div class="col-12"><button class="btn btn-primary">Get Quote</button></div>
+  </form>
+</div>
+{% endblock %}

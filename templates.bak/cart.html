@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Shopping Cart — Prime Events{% endblock %}
+
+{% block content %}
+<section class="container my-5">
+  <h2>Your Cart</h2>
+  <div id="cart-empty" class="alert alert-info">Your cart is empty. Browse services to add items.</div>
+
+  <div id="cart-list" class="list-group mb-3" style="display:none;"></div>
+
+  <div id="cart-summary" style="display:none;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div><strong>Subtotal</strong></div>
+      <div id="cart-subtotal" class="h5"></div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('shop') }}" class="btn btn-outline-primary">Continue shopping</a>
+      <a id="checkout-btn" href="{{ url_for('checkout') }}" class="btn btn-amber">Proceed to Checkout</a>
+    </div>
+  </div>
+</section>
+
+{% block scripts %}
+<script>
+(function(){
+  const cartKey = 'prime_cart_v1';
+  function loadCart(){ try { return JSON.parse(localStorage.getItem(cartKey) || '[]'); } catch(e){ return []; } }
+  function saveCart(c){ localStorage.setItem(cartKey, JSON.stringify(c)); }
+  function formatMoney(n){ return new Intl.NumberFormat(undefined,{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n); }
+
+  function render(){
+    const cart = loadCart();
+    const list = document.getElementById('cart-list');
+    const empty = document.getElementById('cart-empty');
+    const summary = document.getElementById('cart-summary');
+    if (!cart.length){ list.style.display='none'; summary.style.display='none'; empty.style.display='block'; return; }
+    empty.style.display='none'; list.style.display='block'; summary.style.display='block';
+    list.innerHTML = '';
+    let subtotal = 0;
+    cart.forEach(item=>{
+      subtotal += item.total_price;
+      const el = document.createElement('div');
+      el.className = 'list-group-item d-flex justify-content-between align-items-center';
+      el.innerHTML = `
+        <div>
+          <strong>${item.title}</strong>
+          <div class="small text-muted">x ${item.quantity} · ${item.unit || ''}</div>
+        </div>
+        <div class="text-end">
+          <div class="small text-muted">Unit: ${formatMoney(item.unit_price)}</div>
+          <div class="fw-bold">${formatMoney(item.total_price)}</div>
+          <div class="mt-2">
+            <button class="btn btn-sm btn-outline-primary me-1" data-action="dec" data-id="${item.product_id}">-</button>
+            <button class="btn btn-sm btn-outline-primary" data-action="inc" data-id="${item.product_id}">+</button>
+            <button class="btn btn-sm btn-link text-danger" data-action="remove" data-id="${item.product_id}">Remove</button>
+          </div>
+        </div>`;
+      list.appendChild(el);
+    });
+    document.getElementById('cart-subtotal').textContent = formatMoney(subtotal);
+
+    list.querySelectorAll('button').forEach(btn=>{
+      btn.addEventListener('click', function(){
+        const id = parseInt(this.getAttribute('data-id'));
+        const action = this.getAttribute('data-action');
+        let changed = false;
+        const c = loadCart().map(it=>{
+          if (it.product_id === id){
+            if (action === 'inc'){ it.quantity += 1; it.total_price = it.quantity * it.unit_price; changed = true; }
+            if (action === 'dec'){ it.quantity = Math.max(1, it.quantity - 1); it.total_price = it.quantity * it.unit_price; changed = true; }
+            if (action === 'remove'){ changed = true; return null; }
+          }
+          return it;
+        }).filter(Boolean);
+        if (changed){ saveCart(c); render(); }
+      });
+    });
+  }
+  document.addEventListener('DOMContentLoaded', render);
+})();
+</script>
+{% endblock %}
+{% endblock %}

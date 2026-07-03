@@ -1,0 +1,35 @@
+/* Hero */
+.hero { position: relative; overflow: hidden; color: #fff; padding: 5rem 0; }
+.hero-bg { position:absolute; inset:0; background-size:cover; background-position:center; transform: scale(1.05); filter: saturate(1.05) contrast(1.02); transition: transform .8s ease; }
+.hero-gradient { position:absolute; inset:0; background: linear-gradient(135deg, rgba(0,0,0,0.45), rgba(0,0,0,0.25)); }
+.hero-content { position: relative; z-index: 2; }
+.hero-title { font-size: 2.4rem; letter-spacing: .6px; text-transform: uppercase; margin-bottom: .5rem; }
+.hero-sub { font-weight:600; margin-bottom:.75rem; }
+.hero-desc { color: rgba(255,255,255,0.9); margin-bottom:1rem; }
+.btn-cta { transform: translateY(0); transition: transform .18s ease, box-shadow .18s ease; box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
+.btn-cta:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(0,0,0,0.35); }
+
+/* Hero features */
+.hero-features { margin-top: 1rem; display:flex; gap:1.25rem; padding-left:0; }
+.hero-features .dot { display:inline-block; width:8px; height:8px; background:#ffc107; border-radius:50%; margin-right:.5rem; vertical-align:middle; }
+
+/* Service cards */
+.service-card { border: none; transition: transform .25s ease, box-shadow .25s ease; overflow: hidden; }
+.service-card:hover { transform: translateY(-8px); box-shadow: 0 18px 40px rgba(0,0,0,0.12); }
+.card-img-wrap { position: relative; overflow: hidden; height:180px; }
+.card-img-wrap img { width:100%; height:100%; object-fit:cover; transition: transform .6s ease; }
+.service-card:hover .card-img-wrap img { transform: scale(1.06); }
+.stock-badge { position:absolute; top:10px; left:10px; background:#ff6b6b; color:#fff; padding:.25rem .5rem; border-radius:4px; font-size:.75rem; }
+
+/* Testimonials */
+.testimonial { background:#fff; padding:1.25rem; border-radius:8px; box-shadow: 0 6px 18px rgba(0,0,0,0.06); }
+.testimonial footer { font-size:.85rem; color:#666; margin-top:.5rem; }
+
+/* Newsletter */
+.newsletter { background: linear-gradient(90deg,#fff,#fbfbff); }
+
+/* Responsive tweaks */
+@media (max-width: 991px) {
+  .hero { padding: 3rem 0; }
+  .hero-title { font-size: 1.6rem; }
+}

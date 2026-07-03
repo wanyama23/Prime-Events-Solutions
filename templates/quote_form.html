@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Request a Quote{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h2>Request a Quote</h2>
+
+  <form method="post" id="quoteForm" novalidate>
+    {{ form.hidden_tag() }}
+
+    <div class="row g-3">
+      {% for p in products %}
+      <div class="col-12 col-md-6 mb-3" data-product-id="{{ p.id }}">
+        <label class="form-label"><strong>{{ p.title }}</strong>
+          <span class="text-muted"> — KSh {{ '%.2f'|format(p.price|float) }}</span>
+        </label>
+
+        <div class="input-group">
+          <input type="number"
+                 name="quantity_{{ p.id }}"
+                 min="0"
+                 step="1"
+                 value="0"
+                 class="form-control qty"
+                 data-price="{{ p.price|float }}"
+                 aria-label="Quantity for {{ p.title }}">
+          <span class="input-group-text">{{ p.unit or '' }}</span>
+        </div>
+
+        <div class="small text-muted">Line total: <span class="line-total">KSh 0.00</span></div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <hr>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        {{ form.client_name(class="form-control", placeholder="Your full name", required=True) }}
+        {% if form.client_name.errors %}<div class="text-danger small">{{ form.client_name.errors[0] }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">{{ form.client_email(class="form-control", placeholder="Email (optional)") }}</div>
+      <div class="col-md-6">{{ form.client_phone(class="form-control", placeholder="Phone (optional)") }}</div>
+    </div>
+
+    <div class="mt-3 d-flex justify-content-between align-items-center">
+      <div><strong>Grand Total:</strong> <span id="grandTotal">KSh 0.00</span></div>
+      {{ form.submit(class="btn btn-primary", type="submit") }}
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  const qtys = document.querySelectorAll('.qty');
+  const grandEl = document.getElementById('grandTotal');
+  function fmt(n){ return 'KSh ' + n.toFixed(2); }
+  function recalc(){
+    let grand = 0;
+    qtys.forEach(q => {
+      const price = parseFloat(q.dataset.price) || 0;
+      const qty = Math.max(0, parseInt(q.value) || 0);
+      const line = price * qty;
+      grand += line;
+      const container = q.closest('[data-product-id]');
+      if (container) container.querySelector('.line-total').textContent = fmt(line);
+    });
+    grandEl.textContent = fmt(grand);
+  }
+  qtys.forEach(i => i.addEventListener('input', recalc));
+  recalc();
+})();
+</script>
+{% endblock %}

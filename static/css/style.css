@@ -1,0 +1,79 @@
+/* Unified style.css for Prime Events (paste into static/css/style.css) */
+
+/* Palette */
+:root{
+  --page-bg:#fbfbfb;
+  --muted-ink:#374151;
+  --warm-amber:#ffb347;
+  --warm-deep:#ff8c00;
+  --cool-navy:#0b2b4a;
+  --card-radius:12px;
+  --nav-height-desktop:72px;
+  --nav-height-mobile:64px;
+}
+
+/* Base */
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+  color:var(--muted-ink);
+  background:linear-gradient(180deg,var(--page-bg),#ffffff);
+  -webkit-font-smoothing:antialiased;
+  padding-top:var(--nav-height-desktop);
+}
+.container{width:90%;max-width:1100px;margin:0 auto}
+
+/* Navbar */
+#mainNavbar{
+  position:fixed;top:0;left:0;right:0;height:var(--nav-height-desktop);
+  display:flex;align-items:center;padding:.5rem 0;z-index:9999;
+  background:linear-gradient(180deg,rgba(7,20,40,0.18),rgba(7,20,40,0.12));
+  border-bottom:1px solid rgba(255,255,255,0.06);
+  transition:background .22s,box-shadow .22s;
+}
+#mainNavbar.solid{ background:linear-gradient(180deg,#ffffff,#ffffff); box-shadow:0 10px 30px rgba(2,6,12,0.12); border-bottom:1px solid rgba(10,10,10,0.06); }
+.navbar .logo-text{ font-weight:800; color:var(--warm-amber) }
+#mainNavbar.solid .logo-text{ color:var(--cool-navy) }
+.nav-link{ color:rgba(255,255,255,0.95); font-weight:600; margin-right:.5rem }
+#mainNavbar.solid .nav-link{ color:var(--muted-ink) }
+.icon-btn{ color:rgba(255,255,255,0.95) }
+#mainNavbar.solid .icon-btn{ color:var(--muted-ink) }
+
+/* Hero */
+.hero{ position:relative; min-height:68vh; display:flex; align-items:center; overflow:hidden; }
+.hero-bg{ position:absolute; inset:0; background-size:cover; background-position:center; filter:brightness(.52) contrast(1.08); z-index:0; transition:transform .6s; will-change:transform; }
+.hero-overlay{ position:absolute; inset:0; z-index:1; background:linear-gradient(180deg, rgba(6,10,15,0.72), rgba(6,10,15,0.78)); pointer-events:none; }
+.hero-content{ position:relative; z-index:3; padding:56px 0; }
+.hero-title{ font-family:"Playfair Display",serif; font-weight:800; color:#fff; font-size:clamp(28px,4.2vw,44px); text-shadow:0 8px 30px rgba(0,0,0,.45); margin:0 0 8px }
+.hero-sub{ color:rgba(255,255,255,.95); font-weight:700; margin:0 0 12px }
+.hero-desc{ color:rgba(255,255,255,.92); max-width:720px; margin-bottom:18px }
+
+/* Buttons */
+.btn-amber{ background:linear-gradient(180deg,var(--warm-amber),var(--warm-deep)); color:#111; border:none; border-radius:10px; padding:10px 18px; font-weight:700; box-shadow:0 8px 26px rgba(255,140,0,0.12) }
+.btn-cool{ background:linear-gradient(180deg,#1fa3a3,#0b8f8f); color:#fff; border-radius:10px; padding:8px 14px }
+
+/* Cards */
+.card{ border-radius:var(--card-radius); box-shadow:0 8px 28px rgba(2,6,12,0.06); overflow:hidden; transition:transform .26s,box-shadow .26s }
+.card:hover{ transform:translateY(-8px); box-shadow:0 28px 64px rgba(2,6,12,0.12) }
+.card-img-top{ height:200px; object-fit:cover; display:block; width:100% }
+
+/* Promo card */
+.promo-card{ background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01)); padding:0; }
+
+/* Service card */
+.service-card .card-body{ padding:16px }
+
+/* Footer */
+.site-footer{ background:linear-gradient(180deg,#173a20 0%,#234f2b 50%,#1f5a2f 100%); color:#f3f7f0; padding:48px 0; }
+.site-footer a{ color:#eef6ee }
+.site-footer a:hover{ color:var(--warm-amber) }
+
+/* Utilities */
+.centered{ display:flex; align-items:center; justify-content:center }
+.text-muted{ color:rgba(55,65,81,0.6) !important }
+
+/* Responsive */
+@media (max-width:991.98px){ body{ padding-top:var(--nav-height-mobile) } .promo-card{ display:none } .hero-title{ font-size:28px } }
+@media (max-width:576px){ .hero{ min-height:40vh } .hero-title{ font-size:22px } .hero-desc{ font-size:14px } .hero-cta .btn{ width:100%; display:block; margin-bottom:10px } }

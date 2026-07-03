@@ -1,0 +1,266 @@
+{# templates/contact.html - Prime Events themed contact page #}
+{% extends "base.html" %}
+{% block title %}Contact — Prime Events{% endblock %}
+
+{% block head_extra %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+  <style>
+    .hero-section {
+      background: linear-gradient(180deg, rgba(3,37,65,0.55), rgba(3,37,65,0.25)),
+                  url('{{ url_for("static", filename="images/hero_banner.jpg") }}') center/cover no-repeat;
+      color: #fff;
+      padding: 3.5rem 0;
+      border-radius: .5rem;
+    }
+    .contact-card { border-radius: .6rem; box-shadow: 0 12px 30px rgba(2,6,23,0.08); }
+    .contact-icon { width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background: rgba(255,193,7,0.12); color: #ffb703; }
+    .btn-amber { background: linear-gradient(180deg,#ffb347,#ff8c00); color:#111; border:0; }
+    #prime-map { width:100%; height:320px; border-radius:.5rem; }
+    .muted-small { color:#6c757d; font-size:.95rem; }
+    .required::after { content: " *"; color: #d9534f; }
+    @media (min-width:992px) { #prime-map { height:420px; } }
+  </style>
+{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<section class="hero-section mb-4" aria-label="Prime Events contact hero">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-7">
+        <h1 class="display-5">Plan your perfect event with Prime Events</h1>
+        <p class="lead">Weddings, corporate functions, private celebrations — catering, tents, audio and full event management.</p>
+        <p class="mb-3 muted-small">Need a quote or want to discuss availability? Use the form or click Get a Quote to start.</p>
+        <div class="d-flex gap-2">
+          <a class="btn btn-primary btn-lg" href="{{ url_for('quote') }}">Get a Quote</a>
+          <a class="btn btn-outline-light btn-lg" href="{{ url_for('shop') }}">View Services</a>
+        </div>
+      </div>
+
+      <div class="col-lg-5 d-none d-lg-block">
+        <div class="card contact-card p-0 overflow-hidden">
+          <img src="{{ url_for('static', filename='images/catering_card.jpg') }}" alt="Featured service" class="img-fluid">
+          <div class="p-3">
+            <h5 class="mb-1">Featured: Catering Packages</h5>
+            <p class="small text-muted mb-2">Tailored menus and full-service catering for every occasion.</p>
+            <a href="{{ url_for('shop') }}?category=catering" class="btn btn-amber btn-sm">Explore Catering</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT FORM + INFO -->
+<section class="container mb-5">
+  <div class="row g-4">
+    <!-- Form -->
+    <div class="col-lg-7">
+      <div class="card contact-card p-4">
+        <div class="card-body">
+          <h3 class="h5 mb-3">Send us a message</h3>
+
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for category, msg in messages %}
+                <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show" role="alert">
+                  {{ msg }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+
+          <form id="primeContactForm" method="post" novalidate>
+            {# If your view passes a WTForms form object, this will render CSRF and fields.
+               If you render the page without a form object, the fallback inputs below will still work. #}
+            {% if form is defined %}
+              {{ form.hidden_tag() }}
+            {% else %}
+              {# simple CSRF fallback token if you use generate_csrf in context_processor #}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+
+            <!-- Honeypot (bots fill this) -->
+            <div style="display:none;">
+              <label>Leave this empty</label>
+              <input name="website" type="text" autocomplete="off">
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label required">Name</label>
+                {% if form is defined %}
+                  {{ form.name(class="form-control", placeholder="Your full name") }}
+                  {% if form.name.errors %}<div class="form-text text-danger">{{ form.name.errors[0] }}</div>{% endif %}
+                {% else %}
+                  <input name="name" type="text" class="form-control" placeholder="Your full name" required>
+                {% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label required">Email</label>
+                {% if form is defined %}
+                  {{ form.email(class="form-control", placeholder="you@example.com") }}
+                  {% if form.email.errors %}<div class="form-text text-danger">{{ form.email.errors[0] }}</div>{% endif %}
+                {% else %}
+                  <input name="email" type="email" class="form-control" placeholder="you@example.com" required>
+                {% endif %}
+              </div>
+
+              <div class="col-12">
+                <label class="form-label">Phone</label>
+                <input name="phone" type="tel" class="form-control" placeholder="+254 700 000 000" value="{{ request.form.get('phone','') }}">
+              </div>
+
+              <div class="col-12">
+                <label class="form-label">Event type</label>
+                <input name="event_type" type="text" class="form-control" placeholder="Wedding, Corporate, Private party" value="{{ request.form.get('event_type','') }}">
+              </div>
+
+              <div class="col-12">
+                <label class="form-label required">Message</label>
+                {% if form is defined %}
+                  {{ form.message(class="form-control", rows="5", placeholder="Tell us about your event: date, guest count, location, special requests") }}
+                  {% if form.message.errors %}<div class="form-text text-danger">{{ form.message.errors[0] }}</div>{% endif %}
+                {% else %}
+                  <textarea name="message" class="form-control" rows="5" placeholder="Tell us about your event: date, guest count, location, special requests" required>{{ request.form.get('message','') }}</textarea>
+                {% endif %}
+              </div>
+
+              <div class="col-12 d-flex justify-content-between align-items-center">
+                <button type="submit" class="btn btn-amber">Send</button>
+                <small class="muted-small">We aim to reply within <strong>24–48 hours</strong>. Avoid duplicate submissions.</small>
+              </div>
+            </div>
+          </form>
+
+          <div id="contactResult" class="mt-3" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info + Map -->
+    <div class="col-lg-5">
+      <div class="card map-card h-100 border-0">
+        <div class="row g-0 h-100">
+          <div class="col-12" style="background: linear-gradient(180deg,#ff8c00,#ffb347); color:#111; padding:1rem;">
+            <h5 class="mb-0">Prime Events</h5>
+            <p class="small mb-0">Event planning & rentals — Mombasa & nationwide</p>
+          </div>
+
+          <div class="col-12 p-3">
+            <div class="mb-3 d-flex">
+              <div class="me-3 contact-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2C8 2 4 4 4 8c0 6 8 12 8 12s8-6 8-12c0-4-4-6-8-6z" fill="#ff8c00"/></svg>
+              </div>
+              <div>
+                <strong>Office</strong>
+                <div class="text-muted">P.O. Box 12345 — Mombasa</div>
+              </div>
+            </div>
+
+            <div class="mb-3 d-flex">
+              <div class="me-3 contact-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 5h18v2H3zM3 11h18v2H3zM3 17h18v2H3z" fill="#ff8c00"/></svg>
+              </div>
+              <div>
+                <strong>Phone</strong>
+                <div class="text-muted">+254 700 000 000</div>
+              </div>
+            </div>
+
+            <div class="mb-3 d-flex">
+              <div class="me-3 contact-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M2 6.5L12 13 22 6.5V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6.5z" fill="#ff8c00"/></svg>
+              </div>
+              <div>
+                <strong>Email</strong>
+                <div class="text-muted">info@primeevents.co.ke</div>
+              </div>
+            </div>
+
+            <div class="mt-3">
+              <div id="prime-map" role="region" aria-label="Map showing Prime Events office"></div>
+              <div class="mt-2 muted-small">Click the marker for directions. Drag or zoom to explore.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- small footer CTA -->
+  <div class="row mt-4">
+    <div class="col text-center">
+      <a href="{{ url_for('shop') }}" class="btn btn-outline-secondary me-2">Browse Services</a>
+      <a href="{{ url_for('quote') }}" class="btn btn-primary">Request a Quote</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts_extra %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <script>
+  (function () {
+    // Mombasa coordinates
+    const lat = -4.0435;
+    const lng = 39.6682;
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const mapEl = document.getElementById('prime-map');
+      if (!mapEl) return;
+
+      const map = L.map('prime-map', { scrollWheelZoom: false }).setView([lat, lng], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+
+      const marker = L.marker([lat, lng]).addTo(map);
+      marker.bindPopup('<strong>Prime Events</strong><br>Mombasa<br><a href="https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng + '" target="_blank" rel="noopener">Get directions</a>');
+
+      // Accessibility: focusable map and enable wheel zoom on interaction
+      mapEl.tabIndex = 0;
+      mapEl.addEventListener('mouseenter', () => map.scrollWheelZoom.enable());
+      mapEl.addEventListener('mouseleave', () => map.scrollWheelZoom.disable());
+      mapEl.addEventListener('focus', () => map.scrollWheelZoom.enable());
+      mapEl.addEventListener('blur', () => map.scrollWheelZoom.disable());
+    });
+
+    // AJAX submit (works with WTForms or plain form)
+    const form = document.getElementById('primeContactForm');
+    if (!form) return;
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending…'; }
+
+      const fd = new FormData(form);
+      fetch(window.location.href, {
+        method: 'POST',
+        body: fd,
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      }).then(r => r.json().catch(()=>({success:false})))
+        .then(data => {
+          const resultEl = document.getElementById('contactResult');
+          if (data && data.success) {
+            resultEl.innerHTML = '<div class="alert alert-success">Thanks — your message was received. We will contact you shortly.</div>';
+            form.reset();
+          } else {
+            const msg = (data && data.message) ? data.message : 'Failed to send message. Please try again.';
+            resultEl.innerHTML = '<div class="alert alert-danger">' + msg + '</div>';
+          }
+        }).catch(() => {
+          const resultEl = document.getElementById('contactResult');
+          resultEl.innerHTML = '<div class="alert alert-danger">Network error. Please try again.</div>';
+        }).finally(() => {
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send'; }
+        });
+    });
+  })();
+  </script>
+{% endblock %}

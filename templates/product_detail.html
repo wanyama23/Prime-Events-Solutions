@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}{{ product['title'] }} — Prime Events{% endblock %}
+
+{% block head_extra %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+<style>
+  :root { --pe-accent:#ff8c00; --pe-accent-2:#ffb347; --muted:#6c757d; }
+  .btn-order { background: linear-gradient(180deg,var(--pe-accent-2),var(--pe-accent)); color:#111; border:0; }
+  .product-thumb { max-height:520px; object-fit:cover; width:100%; border-radius:.5rem; }
+  .price { font-size:1.25rem; font-weight:700; color:#198754; }
+  .meta { color:var(--muted); }
+  .qty-input { width:110px; }
+  .small-note { color:var(--muted); font-size:.9rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row g-4">
+    <div class="col-md-6">
+      <img
+        id="product-main-image"
+        src="{{ url_for('static', filename=(static_image_folder ~ '/' ~ (product.get('image') or 'placeholder.jpg'))) }}"
+        alt="{{ product['title'] | e }}"
+        title="{{ product['title'] | e }}"
+        class="product-thumb mb-3"
+        loading="lazy"
+        onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/placeholder.jpg') }}';"
+      />
+
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-primary" id="btn-view-image">View larger image</button>
+        <a href="mailto:info@primeevents.co.ke?subject=Enquiry about {{ product['title'] | url_encode }}" class="btn btn-primary">Enquire</a>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <h1 id="detail-title" class="h4 mb-2">{{ product['title'] | e }}</h1>
+
+      <p class="mb-2">
+        <span class="price" id="unit-price">
+          {% if product['price'] is not none and product['price'] != '' %}
+            KES {{ "{:,.2f}".format(product['price']) }}
+          {% else %}
+            Contact for pricing
+          {% endif %}
+        </span>
+        <small class="text-muted ms-2">{{ product.get('unit','') }}</small>
+      </p>
+
+      <div id="detail-desc" class="mb-3">
+        {{ product.get('description') or product.get('excerpt') or '' }}
+      </div>
+
+      <ul class="list-unstyled small meta mb-3">
+        <li><strong>Category:</strong> {{ product.get('category','N/A') }}</li>
+        <li><strong>SKU / ID:</strong> {{ product['id'] }}</li>
+      </ul>
+
+      <div class="row g-2 align-items-center mb-3">
+        <div class="col-auto">
+          <label for="quantity" class="form-label mb-0">Quantity</label>
+          <input id="quantity" name="quantity" type="number" min="1" value="1" class="form-control qty-input" aria-label="Quantity">
+        </div>
+
+        <div class="col-auto">
+          <label class="form-label mb-0">Line total</label>
+          <div id="line-total" class="h5">KES {{ "{:,.2f}".format(product['price'] if product['price'] else 0) }}</div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button id="btn-add-cart" class="btn btn-order" type="button"
+                data-product-id="{{ product['id'] }}"
+                data-title="{{ product['title'] | e }}"
+                data-unit-price="{{ (product['price'] or 0) }}"
+                data-unit="{{ product.get('unit','') }}"
+                data-image="{{ url_for('static', filename=(static_image_folder ~ '/' ~ (product.get('image') or 'placeholder.jpg'))) }}">
+          Add to cart
+        </button>
+
+        <a href="{{ url_for('shop') }}" class="btn btn-outline-secondary">Back to shop</a>
+      </div>
+
+      <div id="add-result" class="mt-3" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const CART_KEY = 'prime_cart_v1';
+
+  const formatKES = n => 'KES ' + Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function loadCart(){
+    try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]') || []; }
+    catch(e){ return []; }
+  }
+  function saveCart(arr){ localStorage.setItem(CART_KEY, JSON.stringify(arr)); }
+
+  function normalizeForSave(item){
+    const unit_price = Number(item.unit_price) || 0;
+    const quantity = Math.max(1, Number(item.quantity) || 1);
+    return {
+      product_id: String(item.product_id),
+      title: item.title || '',
+      unit_price: unit_price,
+      quantity: quantity,
+      total_price: Number((unit_price * quantity).toFixed(2)),
+      unit: item.unit || '',
+      image: item.image || '{{ url_for("static", filename="images/placeholder.jpg") }}'
+    };
+  }
+
+  const qtyEl = document.getElementById('quantity');
+  const lineTotalEl = document.getElementById('line-total');
+  const addBtn = document.getElementById('btn-add-cart');
+  const resultEl = document.getElementById('add-result');
+
+  const unitPrice = Number(addBtn.getAttribute('data-unit-price') || 0);
+
+  function updateLineTotal(){
+    const qty = Math.max(1, parseInt(qtyEl.value, 10) || 1);
+    const total = Number((unitPrice * qty).toFixed(2));
+    lineTotalEl.textContent = formatKES(total);
+  }
+
+  updateLineTotal();
+  qtyEl.addEventListener('input', updateLineTotal);
+  qtyEl.addEventListener('change', updateLineTotal);
+
+  addBtn.addEventListener('click', function () {
+    const productId = this.getAttribute('data-product-id');
+    const title = this.getAttribute('data-title');
+    const unit = this.getAttribute('data-unit');
+    const image = this.getAttribute('data-image');
+    const qty = Math.max(1, parseInt(qtyEl.value, 10) || 1);
+
+    const item = normalizeForSave({
+      product_id: productId,
+      title: title,
+      unit_price: unitPrice,
+      quantity: qty,
+      unit: unit,
+      image: image
+    });
+
+    const cart = loadCart();
+    let found = false;
+    for (let i = 0; i < cart.length; i++){
+      if (String(cart[i].product_id) === String(item.product_id)){
+        cart[i].quantity = Number(cart[i].quantity || 0) + item.quantity;
+        cart[i].total_price = Number((Number(cart[i].unit_price || 0) * Number(cart[i].quantity)).toFixed(2));
+        found = true;
+        break;
+      }
+    }
+    if (!found) cart.push(item);
+
+    saveCart(cart);
+
+    resultEl.innerHTML = '<div class="alert alert-success mb-0">Added to cart — ' + item.quantity + ' × ' + item.title + ' (' + formatKES(item.total_price) + ')</div>';
+
+    const countEl = document.getElementById('cart-count');
+    if (countEl){
+      const totalCount = cart.reduce((s, it) => s + Number(it.quantity || 0), 0);
+      countEl.textContent = totalCount;
+    }
+
+    setTimeout(() => { resultEl.innerHTML = ''; }, 3500);
+  });
+})();
+</script>
+{% endblock %}

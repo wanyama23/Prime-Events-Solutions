@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Admin — Products{% endblock %}
+{% block content %}
+<div class="container">
+  <h2>Products</h2>
+  <table class="table table-sm">
+    <thead><tr><th>ID</th><th>Title</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+    <tbody>
+      {% for p in products %}
+        <tr>
+          <td>{{ p['id'] }}</td>
+          <td>{{ p['title'] }}</td>
+          <td>Ksh {{ p['price'] }}</td>
+          <td>{{ p['stock'] or '—' }}</td>
+          <td>
+            <form method="post" action="{{ url_for('admin_update_stock', product_id=p['id']) }}" class="d-flex">
+              <input name="stock" type="number" min="0" class="form-control form-control-sm me-2" style="width:90px">
+              <button class="btn btn-sm btn-primary">Save</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
